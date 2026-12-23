@@ -3,12 +3,12 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-    <meta name="description" content="A procedural Earth, an orbiting Moon and an asteroid ring, lit by a single Sun." />
+    <meta name="description" content="A procedural Earth, an orbiting Moon and a Saturn-like ring, lit by a single Sun." />
     <title>Orbit</title>
     <link rel="icon" href="./favicon.svg" type="image/svg+xml" />
   </head>
   <body>
-    <canvas id="view" aria-label="3D view of Earth, the Moon and an asteroid ring"></canvas>
+    <canvas id="view" aria-label="3D view of Earth, the Moon and a ring"></canvas>
 
     <button type="button" id="moon-label" hidden aria-label="Focus the Moon">
       <span class="marker"></span><span class="name">Moon</span>
@@ -34,9 +34,9 @@
         </div>
         <div class="row" role="group" aria-label="Speed presets">
           <button type="button" data-speed="1">1x</button>
-          <button type="button" data-speed="10">10x</button>
-          <button type="button" data-speed="100">100x</button>
+          <button type="button" data-speed="500">500x</button>
           <button type="button" data-speed="1000">1000x</button>
+          <button type="button" data-speed="2000">2000x</button>
         </div>
         <div class="row" role="group" aria-label="Focus">
           <span class="label">View</span>
@@ -47,7 +47,7 @@
           <button type="button" data-toggle="ring" aria-pressed="true">Ring</button>
           <button type="button" data-toggle="clouds" aria-pressed="true">Clouds</button>
           <button type="button" data-toggle="orbit" aria-pressed="true">Orbit line</button>
-          <button type="button" data-toggle="bloom" aria-pressed="true">Bloom</button>
+          <button type="button" data-toggle="glow" aria-pressed="true">Sun glow</button>
         </div>
         <div class="row" role="group" aria-label="Quality">
           <span class="label">Quality</span>

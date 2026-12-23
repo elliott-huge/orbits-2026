@@ -7,7 +7,8 @@ export function createOrbitLine(cssColor: string) {
     return new THREE.Vector3(Math.cos(a), 0, -Math.sin(a)).multiplyScalar(MOON_DISTANCE);
   });
   const material = new THREE.LineBasicNodeMaterial({
-    color: new THREE.Color().setStyle(cssColor),
+    // Written to the screen as-is, so keep the theme's sRGB values.
+    color: new THREE.Color().setStyle(cssColor, THREE.LinearSRGBColorSpace),
     transparent: true,
     opacity: 0.32,
     depthWrite: false,

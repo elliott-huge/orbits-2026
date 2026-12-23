@@ -1,6 +1,4 @@
 import * as THREE from 'three/webgpu';
-import { pass } from 'three/tsl';
-import { bloom } from 'three/addons/tsl/display/BloomNode.js';
 import '@fontsource/pixelify-sans/latin-400.css';
 import './theme.css';
 import './style.css';
@@ -38,9 +36,15 @@ function savedQuality(touchOnly: boolean): Quality {
 }
 
 async function start() {
-  const renderer = new THREE.WebGPURenderer({ canvas, reversedDepthBuffer: true });
+  const renderer = new THREE.WebGPURenderer({
+    canvas,
+    reversedDepthBuffer: true,
+    // Dense screens hide jagged edges well enough without it.
+    antialias: devicePixelRatio < 1.5,
+  });
   await renderer.init();
-  renderer.toneMapping = THREE.ACESFilmicToneMapping;
+  // Each material tone maps itself (see display() in scene/shading.ts).
+  renderer.outputColorSpace = THREE.LinearSRGBColorSpace;
 
   const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const touchOnly = matchMedia('(pointer: coarse)').matches;
@@ -54,24 +58,17 @@ async function start() {
   const sun = new THREE.Vector3();
 
   const sky = await createSky(renderer);
-  const earth = await createEarth(renderer, preset.earth);
+  const ring = createRing(QUALITY.high.particles);
+  ring.setCount(preset.particles);
+  const earth = await createEarth(renderer, preset.earth, ring.shadowAt);
   const moon = await createMoon(renderer, preset.moon);
-  const ring = createRing(QUALITY.high.ringCount);
-  ring.setCount(preset.ringCount);
   const orbitLine = createOrbitLine(getComputedStyle(document.documentElement).getPropertyValue('--orbit-line').trim());
 
   const scene = new THREE.Scene();
   scene.backgroundNode = sky.node;
-  scene.add(earth.group, earth.atmosphere, moon.mesh, ring.group, orbitLine);
+  scene.add(sky.stars, earth.group, earth.atmosphere, moon.mesh, ring.group, orbitLine);
 
   const rig = new CameraRig(canvas, positions, touchOnly);
-
-  const pipeline = new THREE.RenderPipeline(renderer);
-  const scenePass = pass(scene, rig.camera, { samples: 4 });
-  const sceneColor = scenePass.getTextureNode();
-  const glow = bloom(sceneColor, 0.55, 0.55, 1.1);
-  const withBloom = sceneColor.add(glow);
-  pipeline.outputNode = withBloom;
 
   const toEarth = new THREE.Vector3();
   const north = new THREE.Vector3();
@@ -98,7 +95,7 @@ async function start() {
   }
 
   const renderScale = createRenderScale(() => resize());
-  const restartScale = () => renderScale.restart(quality === 'high' && devicePixelRatio < 1.5);
+  const restartScale = () => renderScale.restart();
   restartScale();
 
   let qualityJob = Promise.resolve();
@@ -107,13 +104,10 @@ async function start() {
     {
       focus: (body) => rig.setFocus(body, sun, reducedMotion),
       toggle: (name, on) => {
-        if (name === 'ring') ring.group.visible = on;
+        if (name === 'ring') ring.setVisible(on);
         if (name === 'clouds') earth.setClouds(on);
         if (name === 'orbit') orbitLine.visible = on;
-        if (name === 'bloom') {
-          pipeline.outputNode = on ? withBloom : sceneColor;
-          pipeline.needsUpdate = true;
-        }
+        if (name === 'glow') sky.setGlare(on);
       },
       quality: (next) => {
         if (next === quality) return;
@@ -125,7 +119,7 @@ async function start() {
           // Not essential.
         }
         qualityJob = qualityJob.then(async () => {
-          ring.setCount(preset.ringCount);
+          ring.setCount(preset.particles);
           restartScale();
           resize();
           await earth.setDetail(preset.earth);
@@ -140,18 +134,12 @@ async function start() {
   function resize() {
     const width = innerWidth;
     const height = innerHeight;
-    const { scale, samples } = renderScale.level;
+    const { scale } = renderScale.level;
     // The floor stops a normal-density screen from getting too soft.
     const full = Math.min(devicePixelRatio, preset.pixelRatio);
     const ratio = Math.max(full * scale, Math.min(full, 0.72));
-    if (scenePass.renderTarget.samples !== samples) {
-      scenePass.options.samples = samples;
-      scenePass.renderTarget.samples = samples;
-      scenePass.renderTarget.dispose();
-    }
     renderer.setPixelRatio(ratio);
     renderer.setSize(width, height, false);
-    glow.setResolutionScale(preset.bloomScale);
     // Frame bodies clear of the panel: above it on narrow screens, beside it on
     // short or small ones.
     const panel = ui.panel.getBoundingClientRect();
@@ -183,7 +171,7 @@ async function start() {
     ui.refresh();
     rig.camera.updateMatrixWorld();
     placeMoonLabel(rig.camera, positions.moon, innerWidth, innerHeight, rig.focus === 'moon', ui.panel);
-    pipeline.render();
+    renderer.render(scene, rig.camera);
   });
   notice.hidden = true;
 }

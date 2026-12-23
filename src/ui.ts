@@ -1,7 +1,7 @@
 import type { SimClock } from './clock';
 import type { Body } from './camera';
 
-export type Toggle = 'ring' | 'clouds' | 'orbit' | 'bloom';
+export type Toggle = 'ring' | 'clouds' | 'orbit' | 'glow';
 export type Quality = 'low' | 'high';
 
 export interface UiActions {

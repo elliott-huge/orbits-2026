@@ -5,13 +5,11 @@ import {
   positionLocal, positionWorld, pow, reflect, select, sin, smoothstep, uniform, vec3, vec4,
 } from 'three/tsl';
 import { bakeCube } from './bake';
-import { moonShadowAt, saturateDot, sunColor, sunDirection } from './shading';
+import { display, moonShadowAt, saturateDot, sunColor, sunDirection } from './shading';
 
 export interface EarthDetail {
   size: number;
   octaves: number;
-  /** Extra per-pixel noise along coastlines. */
-  fineCoast: boolean;
 }
 
 const fbm = (p: THREE.Node<'vec3'>, octaves: number) => mx_fractal_noise_float(p, octaves, 2.03, 0.52, 1);
@@ -50,12 +48,16 @@ function surfaceField(octaves: number) {
     })();
 }
 
-export async function createEarth(renderer: THREE.WebGPURenderer, detail: EarthDetail) {
+export async function createEarth(
+  renderer: THREE.WebGPURenderer,
+  detail: EarthDetail,
+  /** Sunlight that gets past the ring. */
+  ringShadow: (point: THREE.Node<'vec3'>) => THREE.Node<'float'>,
+) {
   let target = await bakeCube(renderer, detail.size, THREE.UnsignedByteType, surfaceField(detail.octaves));
   const surface = cubeTexture(target.texture);
   const cloudDrift = uniform(0);
   const cloudsShown = uniform(1);
-  const fineCoast = uniform(detail.fineCoast ? 1 : 0);
 
   const rotateY = (v: THREE.Node<'vec3'>, a: THREE.Node<'float'>) =>
     vec3(v.x.mul(cos(a)).add(v.z.mul(sin(a))), v.y, v.z.mul(cos(a)).sub(v.x.mul(sin(a))));
@@ -67,8 +69,7 @@ export async function createEarth(renderer: THREE.WebGPURenderer, detail: EarthD
     const s = surface.sample(dir);
     const lat = abs(dir.y);
 
-    const coastNoise = mx_noise_float(dir.mul(140)).mul(0.012).add(mx_noise_float(dir.mul(420)).mul(0.005));
-    const elevation = s.r.add(coastNoise.mul(fineCoast));
+    const elevation = s.r;
     const land = smoothstep(0.497, 0.505, elevation);
     const altitude = clamp(elevation.sub(0.5).mul(2.4), 0, 1);
 
@@ -89,7 +90,7 @@ export async function createEarth(renderer: THREE.WebGPURenderer, detail: EarthD
     terrain.assign(mix(terrain, rock, smoothstep(0.25, 0.6, altitude)));
     terrain.assign(mix(terrain, vec3(0.75), smoothstep(0.82, 1.08, altitude.add(lat.mul(0.3)))));
 
-    const iceEdge = lat.add(s.g.sub(0.5).mul(0.16)).add(coastNoise.mul(1.5)).add(land.mul(0.025));
+    const iceEdge = lat.add(s.g.sub(0.5).mul(0.16)).add(land.mul(0.025));
     const ice = smoothstep(0.875, 0.905, iceEdge);
     const albedo = mix(mix(ocean, terrain, land), vec3(0.72, 0.78, 0.84), ice);
 
@@ -107,7 +108,8 @@ export async function createEarth(renderer: THREE.WebGPURenderer, detail: EarthD
     const normal = toWorld(bumped);
     const view = normalize(cameraPosition.sub(positionWorld));
     const facing = dot(smoothNormal, sunDirection);
-    const eclipse = moonShadowAt(positionWorld);
+    const moonlit = moonShadowAt(positionWorld);
+    const eclipse = moonlit.mul(ringShadow(positionWorld));
 
     // Soft terminator, warming towards sunset.
     const day = smoothstep(-0.12, 0.2, facing);
@@ -118,7 +120,8 @@ export async function createEarth(renderer: THREE.WebGPURenderer, detail: EarthD
     const localSun = normalize(vec4(sunDirection, 0).mul(modelWorldMatrix).xyz);
     const under = surface.sample(rotateY(dir.add(localSun.mul(0.012)), cloudDrift.negate())).a;
     const shade = under.mul(cloudsShown).mul(0.45).oneMinus();
-    const cover = surface.sample(rotateY(dir, cloudDrift.negate())).a.mul(cloudsShown);
+    const density = surface.sample(rotateY(dir, cloudDrift.negate())).a;
+    const cover = density.mul(cloudsShown);
 
     const color = albedo.mul(light).mul(diffuse).mul(shade).mul(1.7).toVar();
 
@@ -132,25 +135,18 @@ export async function createEarth(renderer: THREE.WebGPURenderer, detail: EarthD
     color.addAssign(vec3(1.0, 0.62, 0.24).mul(cities).mul(2.6));
     color.addAssign(albedo.mul(vec3(0.008, 0.012, 0.022)));
 
+    // Clouds are painted onto the globe rather than drawn as a second sphere.
+    const tint = mix(vec3(1.0, 0.42, 0.18), sunColor, smoothstep(-0.02, 0.24, facing));
+    const cloudLit = tint.mul(smoothstep(-0.1, 0.3, facing)).mul(max(facing, 0).mul(0.75).add(0.25)).mul(moonlit);
+    color.assign(mix(color, cloudLit.mul(1.05).add(vec3(0.004, 0.006, 0.012)), cover.mul(cover.mul(0.25).add(0.72))));
+
     // Haze thickens towards the limb.
     const rim = pow(saturateDot(smoothNormal, view).oneMinus(), 2.6);
     const haze = smoothstep(-0.2, 0.35, facing).mul(eclipse);
     color.assign(mix(color, vec3(0.1, 0.34, 0.95), rim.mul(haze).mul(0.85)));
 
-    return vec4(color, 1);
+    return display(vec4(color, 1));
   })();
-
-  const clouds = new THREE.MeshBasicNodeMaterial({ transparent: true, depthWrite: false });
-  const cloudNormal = normalize(positionWorld);
-  const cover = surface.sample(normalize(positionLocal)).a;
-  clouds.colorNode = Fn(() => {
-    const facing = dot(cloudNormal, sunDirection);
-    const day = smoothstep(-0.1, 0.3, facing);
-    const tint = mix(vec3(1.0, 0.42, 0.18), sunColor, smoothstep(-0.02, 0.24, facing));
-    const lit = tint.mul(day).mul(max(facing, 0).mul(0.75).add(0.25)).mul(moonShadowAt(positionWorld));
-    return lit.mul(1.05).add(vec3(0.004, 0.006, 0.012));
-  })();
-  clouds.opacityNode = cover.mul(cover.mul(0.25).add(0.72));
 
   const atmosphere = new THREE.MeshBasicNodeMaterial({
     side: THREE.BackSide,
@@ -168,13 +164,13 @@ export async function createEarth(renderer: THREE.WebGPURenderer, detail: EarthD
     const lit = smoothstep(-0.3, 0.35, facing).mul(moonShadowAt(closest));
     const hue = mix(vec3(1.0, 0.33, 0.08), vec3(0.16, 0.45, 1.0), smoothstep(-0.12, 0.28, facing));
     const forward = pow(saturateDot(ray, sunDirection), 24).mul(smoothstep(-0.25, 0.0, facing));
-    return hue.mul(glow).mul(lit).mul(1.5).add(vec3(1.0, 0.45, 0.15).mul(glow).mul(forward).mul(3));
+    const colour = hue.mul(glow).mul(lit).mul(1.5).add(vec3(1.0, 0.45, 0.15).mul(glow).mul(forward).mul(3));
+    return display(vec4(colour, 1));
   })();
 
   const group = new THREE.Group();
   const globe = new THREE.Mesh(new THREE.SphereGeometry(1, 192, 128), ground);
-  const cloudShell = new THREE.Mesh(new THREE.SphereGeometry(1.008, 160, 112), clouds);
-  group.add(globe, cloudShell);
+  group.add(globe);
   const air = new THREE.Mesh(new THREE.SphereGeometry(1.09, 128, 96), atmosphere);
 
   return {
@@ -182,18 +178,14 @@ export async function createEarth(renderer: THREE.WebGPURenderer, detail: EarthD
     atmosphere: air,
     update(elapsedDays: number) {
       // The cloud layer creeps eastward relative to the ground.
-      const drift = (elapsedDays * 0.35) % (Math.PI * 2);
-      cloudDrift.value = drift;
-      cloudShell.rotation.y = drift;
+      cloudDrift.value = (elapsedDays * 0.35) % (Math.PI * 2);
     },
     setClouds(on: boolean) {
-      cloudShell.visible = on;
       cloudsShown.value = on ? 1 : 0;
     },
     async setDetail(next: EarthDetail) {
       const baked = await bakeCube(renderer, next.size, THREE.UnsignedByteType, surfaceField(next.octaves));
       surface.value = baked.texture;
-      fineCoast.value = next.fineCoast ? 1 : 0;
       target.dispose();
       target = baked;
     },

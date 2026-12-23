@@ -1,11 +1,11 @@
-/** Starfield, Milky Way band and the Sun's disc, drawn as the background. */
+/** Milky Way and Sun drawn as the background, with stars as points. */
 import * as THREE from 'three/webgpu';
 import {
-  Fn, cubeTexture, dot, exp, floor, length, mix, mx_fractal_noise_float, normalWorldGeometry,
-  normalize, pow, smoothstep, step, uniform, vec3, vec4,
+  Fn, attribute, cameraPosition, cubeTexture, dot, exp, length, mix, mx_fractal_noise_float,
+  normalWorldGeometry, normalize, positionLocal, pow, smoothstep, uniform, vec3, vec4,
 } from 'three/tsl';
 import { bakeCube } from './bake';
-import { SUN_RADIUS, hash33, sunDirection } from './shading';
+import { SUN_RADIUS, display, sunDirection } from './shading';
 
 const GALACTIC_POLE = new THREE.Vector3(0.45, 0.5, 0.74).normalize();
 const GALACTIC_CORE = new THREE.Vector3(0.75, 0.3, -0.66)
@@ -27,24 +27,46 @@ function milkyWayField(p: THREE.Node<'vec3'>) {
   })();
 }
 
+/** A few thousand one-pixel points, far cheaper than testing every pixel. */
+function createStars() {
+  const count = 7000;
+  const direction = new Float32Array(count * 3);
+  const colour = new Float32Array(count * 3);
+  const v = new THREE.Vector3();
+  let seed = 41;
+  const random = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+  for (let i = 0; i < count; i++) {
+    v.set(random() * 2 - 1, random() * 2 - 1, random() * 2 - 1);
+    if (v.lengthSq() > 1) {
+      i--;
+      continue;
+    }
+    v.normalize();
+    // Half of the faint stars crowd towards the galaxy's plane.
+    if (i % 2 === 0) v.addScaledVector(GALACTIC_POLE, -v.dot(GALACTIC_POLE) * 0.75).normalize();
+    direction.set([v.x, v.y, v.z], i * 3);
+    const magnitude = 0.04 + 0.96 * random() ** 7;
+    const warm = random();
+    colour.set([0.65 + 0.35 * warm, 0.76 + 0.09 * warm, 1 - 0.35 * warm].map((c) => c * magnitude), i * 3);
+  }
+  const geometry = new THREE.BufferGeometry();
+  geometry.setAttribute('position', new THREE.BufferAttribute(direction, 3));
+  geometry.setAttribute('tint', new THREE.BufferAttribute(colour, 3));
+  const material = new THREE.PointsNodeMaterial({ depthWrite: false });
+  // Always centred on the camera, just inside the far plane.
+  material.positionNode = positionLocal.mul(900).add(cameraPosition);
+  material.colorNode = display(vec4(attribute<'vec3'>('tint', 'vec3'), 1));
+  const points = new THREE.Points(geometry, material);
+  points.frustumCulled = false;
+  return points;
+}
+
 export async function createSky(renderer: THREE.WebGPURenderer) {
   const target = await bakeCube(renderer, 512, THREE.HalfFloatType, milkyWayField);
   const galaxy = cubeTexture(target.texture);
-  /** Angle covered by one screen pixel, so stars stay crisp at any size. */
+  /** Angle covered by one screen pixel, so the Sun's edge stays crisp. */
   const pixel = uniform(0.001);
-
-  const stars = (dir: THREE.Node<'vec3'>, cells: number, density: THREE.Node<'float'>, seed: number) =>
-    Fn(() => {
-      const cell = floor(dir.mul(cells)).toVar();
-      const h = hash33(cell.add(seed));
-      const k = hash33(cell.add(seed + 71.7));
-      const star = normalize(cell.add(h.mul(0.6).add(0.2)));
-      const magnitude = pow(k.y, 6).mul(0.92).add(0.08);
-      const radius = pixel.mul(magnitude.mul(0.9).add(0.75));
-      const point = smoothstep(radius.mul(0.35), radius, length(dir.sub(star))).oneMinus();
-      const tint = mix(vec3(0.65, 0.76, 1.0), vec3(1.0, 0.85, 0.65), k.z);
-      return tint.mul(point).mul(magnitude).mul(step(k.x, density));
-    })();
+  const glare = uniform(1);
 
   const node = Fn(() => {
     const dir = normalize(normalWorldGeometry);
@@ -52,21 +74,25 @@ export async function createSky(renderer: THREE.WebGPURenderer) {
     const glow = g.r.mul(g.g.mul(0.75).oneMinus());
     const color = vec3(0.00012, 0.00018, 0.0005).toVar();
     color.addAssign(mix(vec3(0.009, 0.013, 0.028), vec3(0.03, 0.026, 0.024), smoothstep(0.3, 1.1, g.r)).mul(glow));
-    color.addAssign(stars(dir, 38, uniform(0.22), 3.1).mul(1.5));
-    color.addAssign(stars(dir, 95, glow.mul(0.3).add(0.14), 17.9).mul(0.6));
-    color.addAssign(stars(dir, 230, glow.mul(0.55).add(0.03), 41.3).mul(0.22));
 
     // The Sun: a limb-darkened disc 0.53 degrees across, with a faint glare.
     const away = length(dir.sub(sunDirection));
     const inside = smoothstep(pixel.mul(-0.7).add(SUN_RADIUS), pixel.mul(0.7).add(SUN_RADIUS), away).oneMinus();
     const limb = away.div(SUN_RADIUS).min(1).pow(2).mul(0.45).oneMinus();
     color.addAssign(vec3(1.0, 0.93, 0.8).mul(inside).mul(limb).mul(40));
-    color.addAssign(vec3(1.0, 0.82, 0.55).mul(exp(away.div(-0.009)).mul(0.9).add(exp(away.div(-0.06)).mul(0.035))));
-    return color;
+    // A painted glare: the tight halo always, the wide bloom-like one optional.
+    const halo = exp(away.div(-0.009)).mul(0.9);
+    const wide = exp(away.div(-0.022)).mul(0.8).add(exp(away.div(-0.09)).mul(0.07)).mul(glare);
+    color.addAssign(vec3(1.0, 0.82, 0.55).mul(halo.add(wide)));
+    return display(vec4(color, 1)).rgb;
   })();
 
   return {
     node,
+    stars: createStars(),
+    setGlare(on: boolean) {
+      glare.value = on ? 1 : 0;
+    },
     setPixelAngle(angle: number) {
       pixel.value = angle;
     },

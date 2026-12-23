@@ -1,6 +1,6 @@
 # Orbit
 
-A procedural Earth, an orbiting Moon and a stylised asteroid ring, lit by one Sun. Everything you see is generated in the browser: there are no image textures, models or CDN requests.
+A procedural Earth, an orbiting Moon and a fictional Saturn-like ring, lit by one Sun. Everything you see is generated in the browser: there are no image textures, models or CDN requests.
 
 Built with TypeScript, Vite and Three.js 0.188.0 (`WebGPURenderer` with its WebGL 2 fallback, shaders in TSL).
 
@@ -42,11 +42,11 @@ The colours of the planet, Moon, sky and ring are part of the shaders in `src/sc
 | Faster / slower | Arrow up / down | Buttons |
 | Reset date and speed | R | Reset button |
 
-The clock starts at the current time, and 1x is real time. 1000x is the maximum. With reduced motion switched on in the operating system, it starts paused.
+The clock starts at the current time, and 1x is real time. The speeds are 1x, 500x, 1000x and 2000x. With reduced motion switched on in the operating system, it starts paused.
 
 ### Eclipses
 
-Sun and Moon positions follow simplified astronomical formulas, so eclipses happen near their real dates. Even at 1000x they are months apart, so add `?date=` to the address to jump to one:
+Sun and Moon positions follow simplified astronomical formulas, so eclipses happen near their real dates. Even at 2000x they are months apart, so add `?date=` to the address to jump to one:
 
 - `?date=2027-08-02T10:20:00Z`: total solar eclipse (look at Earth from the Sun's side)
 - `?date=2028-12-31T16:52:00Z`: total lunar eclipse (focus the Moon)
@@ -55,7 +55,9 @@ Reset returns to the date the page started with.
 
 ## Quality and performance
 
-**Low** and **High** change the number of rocks, the noise detail of Earth and Moon, the bloom resolution and the pixel ratio (never above 2). Touch devices start on Low. On High, if frames stay slow the app drops antialiasing and then resolution on its own.
+**Low** and **High** change the number of ring particles, the noise detail of Earth and Moon and the pixel ratio (never above 2). Touch devices start on Low. If frames stay slow the app lowers the resolution on its own.
+
+To stay fast, the scene draws straight to the screen: each material tone maps itself, the Sun's glow is painted rather than post-processed, clouds are part of the ground shader, and stars are points.
 
 ## Layout
 

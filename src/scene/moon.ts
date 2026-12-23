@@ -1,12 +1,12 @@
 import * as THREE from 'three/webgpu';
 import {
   Fn, abs, cameraPosition, clamp, cross, cubeTexture, dot, exp, float, floor, max, mix,
-  modelWorldMatrix, mx_fractal_noise_float, mx_noise_float, normalize, positionLocal,
+  modelWorldMatrix, mx_fractal_noise_float, normalize, positionLocal,
   positionWorld, select, smoothstep, step, vec2, vec3, vec4,
 } from 'three/tsl';
 import { MOON_RADIUS } from '../ephemeris';
 import { bakeCube } from './bake';
-import { earthShadowAt, hash33, saturateDot, sunColor, sunDirection } from './shading';
+import { display, earthShadowAt, hash33, saturateDot, sunColor, sunDirection } from './shading';
 
 export interface MoonDetail {
   size: number;
@@ -102,14 +102,13 @@ export async function createMoon(renderer: THREE.WebGPURenderer, detail: MoonDet
     const diffuse = mix(mu0, lommel, 0.55).mul(smoothstep(-0.05, 0.08, facing));
     const visible = earthShadowAt(positionWorld);
 
-    const grain = mx_noise_float(dir.mul(260)).mul(0.08).add(1);
-    const albedo = s.g.mul(grain);
+    const albedo = s.g;
     const tone = vec3(albedo, albedo.mul(0.985), albedo.mul(0.96));
     const color = tone.mul(sunColor).mul(diffuse).mul(visible).mul(1.9).toVar();
     // Earthshine at night, and the copper glow of a total lunar eclipse.
     color.addAssign(tone.mul(vec3(0.012, 0.018, 0.03)));
     color.addAssign(tone.mul(vec3(0.16, 0.035, 0.01)).mul(visible.oneMinus()).mul(mu0));
-    return vec4(color, 1);
+    return display(vec4(color, 1));
   })();
 
   const mesh = new THREE.Mesh(new THREE.SphereGeometry(MOON_RADIUS, 128, 96), material);

@@ -1,5 +1,5 @@
 /** Simulation clock: the single source of time for everything that moves. */
-export const SPEED_LADDER = [1, 2, 5, 10, 20, 50, 100, 200, 500, 1000];
+export const SPEED_LADDER = [1, 500, 1000, 2000];
 const MAX_STEP_SECONDS = 1;
 
 export class SimClock {
@@ -21,7 +21,7 @@ export class SimClock {
   }
 
   setSpeed(speed: number) {
-    this.speed = Math.min(1000, Math.max(1, speed));
+    this.speed = Math.min(2000, Math.max(1, speed));
   }
 
   step(direction: 1 | -1) {

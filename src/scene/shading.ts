@@ -1,6 +1,6 @@
 /** Lighting inputs and helpers shared by every shader. */
 import * as THREE from 'three/webgpu';
-import { Fn, atan, cross, dot, float, fract, length, max, min, smoothstep, uniform, vec3 } from 'three/tsl';
+import { Fn, atan, cross, dot, float, fract, length, max, min, renderOutput, smoothstep, uniform, vec3, vec4 } from 'three/tsl';
 import { MOON_RADIUS } from '../ephemeris';
 
 /** The one directional light: a unit vector towards the Sun. */
@@ -43,5 +43,14 @@ export const hash33 = (p: V3) =>
     q.addAssign(dot(q, q.yxz.add(33.33)));
     return fract(q.xxy.add(q.yxx).mul(q.zyx));
   })();
+
+/**
+ * Tone maps and encodes a colour inside the material, so the scene draws
+ * straight to the screen with no off-screen buffer or output pass.
+ */
+export const display = (colour: THREE.Node<'vec4'>) => {
+  const out = renderOutput(colour, THREE.ACESFilmicToneMapping, THREE.SRGBColorSpace);
+  return vec4(out.rgb, colour.a);
+};
 
 export const saturateDot = (a: V3, b: V3) => max(dot(a, b), 0.0);
