@@ -6,8 +6,260 @@ body {
   background: var(--space-bg);
 }
 
+body {
+  font-family: 'Pixelify Sans', Tahoma, Verdana, sans-serif;
+  font-size: 14px;
+  color: var(--text);
+}
+
+[hidden] {
+  display: none !important;
+}
+
 #view {
   display: block;
   width: 100%;
   height: 100%;
+  touch-action: none;
+}
+
+button {
+  font: inherit;
+  cursor: pointer;
+}
+
+button:focus-visible {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 2px;
+}
+
+/* Panel */
+
+#panel {
+  position: fixed;
+  left: max(12px, env(safe-area-inset-left));
+  bottom: max(12px, env(safe-area-inset-bottom));
+  width: 300px;
+  max-height: calc(100% - 24px);
+  overflow: auto;
+  background: var(--panel-bg);
+  border: 1px solid var(--panel-border);
+  border-radius: 8px 8px 4px 4px;
+  box-shadow:
+    inset 1px 1px 0 var(--panel-bevel-light),
+    inset -1px -1px 0 var(--panel-bevel-dark),
+    0 6px 24px var(--panel-shadow);
+  text-shadow: 1px 1px 0 var(--text-shadow);
+  user-select: none;
+}
+
+#panel header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 3px 4px 3px 10px;
+  border-radius: 7px 7px 0 0;
+  background: linear-gradient(var(--title-top), var(--title-bottom));
+  color: var(--title-text);
+}
+
+#panel h1 {
+  margin: 0;
+  font-size: 15px;
+  letter-spacing: 1px;
+}
+
+#panel .readout {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  margin: 8px 8px 0;
+  padding: 5px 8px;
+  background: var(--readout-bg);
+  color: var(--readout-text);
+  border: 1px solid var(--button-border);
+  box-shadow: inset 1px 1px 3px var(--button-pressed-shadow);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  font-size: 13px;
+}
+
+#panel-body {
+  padding: 8px;
+  display: grid;
+  gap: 6px;
+}
+
+#panel.collapsed #panel-body {
+  display: none;
+}
+
+#panel.collapsed .readout {
+  margin-bottom: 8px;
+}
+
+.row {
+  display: flex;
+  gap: 5px;
+  align-items: center;
+}
+
+.row .label {
+  width: 58px;
+}
+
+/* Glossy bevelled buttons */
+
+.row button,
+#collapse {
+  flex: 1;
+  min-height: 28px;
+  padding: 2px 6px;
+  white-space: nowrap;
+  color: var(--button-text);
+  text-shadow: 1px 1px 0 var(--button-border);
+  background:
+    linear-gradient(var(--button-gloss), var(--button-gloss-fade)) top / 100% 48% no-repeat,
+    linear-gradient(var(--button-top), var(--button-bottom));
+  border: 1px solid var(--button-border);
+  border-radius: 5px;
+  box-shadow:
+    inset 1px 1px 0 var(--button-bevel-light),
+    inset -1px -1px 0 var(--button-bevel-dark);
+}
+
+#collapse {
+  flex: 0 0 28px;
+  min-height: 22px;
+  line-height: 1;
+}
+
+.row button:hover,
+#collapse:hover {
+  box-shadow:
+    inset 1px 1px 0 var(--button-bevel-light),
+    inset -1px -1px 0 var(--button-bevel-dark),
+    0 0 8px var(--button-glow);
+}
+
+.row button:active,
+.row button[aria-pressed='true'],
+#collapse:active {
+  color: var(--button-pressed-text);
+  background: linear-gradient(var(--button-pressed-top), var(--button-pressed-bottom));
+  box-shadow:
+    inset 2px 2px 4px var(--button-pressed-shadow),
+    inset -1px -1px 0 var(--button-glow);
+}
+
+.row button:active {
+  padding-top: 4px;
+  padding-bottom: 0;
+}
+
+/* Moon marker: a zero-sized anchor placed at the Moon's screen position */
+
+#moon-label {
+  position: fixed;
+  left: 0;
+  top: 0;
+  width: 0;
+  height: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+}
+
+#moon-label .marker {
+  position: absolute;
+  left: -11px;
+  top: -11px;
+  box-sizing: border-box;
+  width: 22px;
+  height: 22px;
+  border: 1px solid var(--marker);
+  border-radius: 50%;
+}
+
+#moon-label.offscreen .marker {
+  border-width: 2px 2px 0 0;
+  border-radius: 0;
+  transform: rotate(calc(var(--angle) + 45deg));
+  width: 14px;
+  height: 14px;
+  left: -7px;
+  top: -7px;
+}
+
+#moon-label .name {
+  position: absolute;
+  left: 15px;
+  top: -10px;
+  padding: 1px 6px;
+  border-radius: 3px;
+  white-space: nowrap;
+  background: var(--marker-label-bg);
+  color: var(--marker-label-text);
+}
+
+#moon-label.flip .name {
+  left: auto;
+  right: 15px;
+}
+
+#moon-label:focus-visible {
+  outline: none;
+}
+
+#moon-label:focus-visible .name {
+  outline: 2px solid var(--focus-ring);
+}
+
+/* Loading and error message */
+
+#notice {
+  position: fixed;
+  left: 50%;
+  top: 50%;
+  translate: -50% -50%;
+  width: max-content;
+  max-width: min(420px, 85vw);
+  padding: 14px 20px;
+  text-align: center;
+  background: var(--notice-bg);
+  color: var(--notice-text);
+  border: 1px solid var(--panel-border);
+  border-radius: 8px;
+}
+
+@media (max-width: 560px), (max-height: 480px) {
+  #panel {
+    width: min(360px, calc(100% - 16px));
+    left: 50%;
+    translate: -50% 0;
+    bottom: max(8px, env(safe-area-inset-bottom));
+  }
+}
+
+@media (pointer: coarse) {
+  .row button {
+    min-height: 38px;
+  }
+
+  #collapse {
+    flex-basis: 44px;
+    min-height: 32px;
+  }
+}
+
+@media (max-height: 480px) and (orientation: landscape) {
+  #panel {
+    left: max(8px, env(safe-area-inset-left));
+    translate: none;
+    width: 300px;
+  }
+
+  .row button {
+    min-height: 30px;
+  }
 }

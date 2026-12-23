@@ -1,3 +1,48 @@
+/*
+ * Every interface colour in Orbit lives here. Edit and rebuild (or let the dev
+ * server reload) to restyle the app. No other stylesheet contains colours.
+ */
 :root {
-  --space-bg: #000004; /* page colour behind the 3D view */
+  /* Page */
+  --space-bg: #000004;              /* page colour behind the 3D view */
+
+  /* Control panel */
+  --panel-bg: #0b1a3ad9;            /* panel body fill (last two digits = opacity) */
+  --panel-border: #4f7fd6;          /* panel outer edge */
+  --panel-bevel-light: #9cc4ff66;   /* panel top-left bevel highlight */
+  --panel-bevel-dark: #00040f99;    /* panel bottom-right bevel shade */
+  --panel-shadow: #000000aa;        /* drop shadow under the panel */
+  --title-top: #3f86f0;             /* title bar gradient, top */
+  --title-bottom: #123a9c;          /* title bar gradient, bottom */
+  --title-text: #ffffff;            /* title bar lettering */
+  --text: #e6f1ff;                  /* labels and readouts */
+  --text-shadow: #00102acc;         /* shadow under lettering */
+  --readout-bg: #020815;            /* date and speed display fill */
+  --readout-text: #7ff6ff;          /* date and speed display lettering */
+
+  /* Buttons */
+  --button-top: #4c92f2;            /* button gradient, top */
+  --button-bottom: #0f3796;         /* button gradient, bottom */
+  --button-gloss: #ffffff47;        /* glassy shine on the upper half */
+  --button-gloss-fade: #ffffff14;   /* lower edge of the shine */
+  --button-border: #04123d;         /* dark line around each button */
+  --button-bevel-light: #a9e4ff;    /* raised top-left edge */
+  --button-bevel-dark: #06205e;     /* shaded bottom-right edge */
+  --button-text: #ffffff;           /* button lettering */
+  --button-glow: #35e8ff;           /* cyan highlight on hover */
+  --button-pressed-top: #052a66;    /* pressed or switched-on gradient, top */
+  --button-pressed-bottom: #0a5c99; /* pressed or switched-on gradient, bottom */
+  --button-pressed-text: #8ffbff;   /* lettering when pressed or switched on */
+  --button-pressed-shadow: #000000b3; /* inner shadow when pressed */
+  --focus-ring: #ffe66b;            /* keyboard focus outline */
+
+  /* Moon marker and orbit line */
+  --marker: #35e8ff;                /* ring around the Moon marker and its arrow */
+  --marker-label-bg: #06163ccc;     /* fill behind the "Moon" label */
+  --marker-label-text: #e6f1ff;     /* "Moon" label lettering */
+  --orbit-line: #5fa8ff;            /* Moon's orbit line in the 3D view */
+
+  /* Loading and error message */
+  --notice-bg: #0b1a3af2;           /* message box fill */
+  --notice-text: #e6f1ff;           /* message lettering */
 }
