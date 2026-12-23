@@ -130,7 +130,7 @@ async function start() {
           resize();
           await earth.setDetail(preset.earth);
           await moon.setDetail(preset.moon);
-        });
+        }).catch((error) => console.error('Could not change quality', error));
       },
     },
     quality,
@@ -141,7 +141,9 @@ async function start() {
     const width = innerWidth;
     const height = innerHeight;
     const { scale, samples } = renderScale.level;
-    const ratio = Math.min(devicePixelRatio, preset.pixelRatio) * scale;
+    // The floor stops a normal-density screen from getting too soft.
+    const full = Math.min(devicePixelRatio, preset.pixelRatio);
+    const ratio = Math.max(full * scale, Math.min(full, 0.72));
     if (scenePass.renderTarget.samples !== samples) {
       scenePass.options.samples = samples;
       scenePass.renderTarget.samples = samples;
@@ -150,9 +152,15 @@ async function start() {
     renderer.setPixelRatio(ratio);
     renderer.setSize(width, height, false);
     glow.setResolutionScale(preset.bloomScale);
-    // On narrow screens the panel spans the bottom: frame bodies above it.
-    const covered = width <= 560 ? height - ui.panel.getBoundingClientRect().top : 0;
-    rig.resize(width, height, covered);
+    // Frame bodies clear of the panel: above it on narrow screens, beside it on
+    // short or small ones.
+    const panel = ui.panel.getBoundingClientRect();
+    const below = width <= 560 && height > 480;
+    const beside = !below && panel.right > width * 0.33 && panel.height > height * 0.25;
+    rig.resize(width, height, {
+      left: beside ? panel.right : 0,
+      bottom: below ? height - panel.top : 0,
+    });
     sky.setPixelAngle((2 * Math.tan(THREE.MathUtils.degToRad(rig.camera.fov / 2))) / (height * ratio));
   }
   addEventListener('resize', resize);
@@ -174,7 +182,7 @@ async function start() {
     rig.update(Math.min(dt, 0.1));
     ui.refresh();
     rig.camera.updateMatrixWorld();
-    placeMoonLabel(rig.camera, positions.moon, innerWidth, innerHeight, rig.focus === 'moon');
+    placeMoonLabel(rig.camera, positions.moon, innerWidth, innerHeight, rig.focus === 'moon', ui.panel);
     pipeline.render();
   });
   notice.hidden = true;

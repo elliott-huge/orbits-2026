@@ -23,6 +23,7 @@ export class CameraRig {
     toOffset: THREE.Vector3;
   } = null;
   private freeHeight = 1;
+  private freeWidth = 1;
 
   constructor(
     canvas: HTMLCanvasElement,
@@ -38,21 +39,25 @@ export class CameraRig {
       // Phones and tablets: one finger looks around the focused body, nothing else.
       this.controls.enableZoom = false;
       this.controls.enablePan = false;
+      this.controls.touches.TWO = null;
     }
   }
 
-  /** `coveredBottom` is the number of pixels hidden behind the control panel. */
-  resize(width: number, height: number, coveredBottom: number) {
+  /** `covered` is the number of pixels hidden behind the control panel. */
+  resize(width: number, height: number, covered: { left: number; bottom: number }) {
     this.camera.aspect = width / height;
-    this.freeHeight = (height - coveredBottom) / height;
-    if (coveredBottom > 0) this.camera.setViewOffset(width, height, 0, coveredBottom / 2, width, height);
-    else this.camera.clearViewOffset();
+    this.freeWidth = (width - covered.left) / width;
+    this.freeHeight = (height - covered.bottom) / height;
+    // Shift the picture so the focused body sits in the middle of the free area.
+    if (covered.left || covered.bottom) {
+      this.camera.setViewOffset(width, height, -covered.left / 2, covered.bottom / 2, width, height);
+    } else this.camera.clearViewOffset();
     this.camera.updateProjectionMatrix();
   }
 
   private framingDistance(body: Body) {
     const tanV = Math.tan(THREE.MathUtils.degToRad(this.camera.fov / 2));
-    const halfAngle = Math.atan(tanV * Math.min(this.freeHeight, this.camera.aspect));
+    const halfAngle = Math.atan(tanV * Math.min(this.freeHeight, this.camera.aspect * this.freeWidth));
     return RADIUS[body] / Math.sin(halfAngle * FILL[body]);
   }
 

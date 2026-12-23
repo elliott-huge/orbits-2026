@@ -2,7 +2,7 @@ import type { Quality } from './ui';
 
 export const QUALITY = {
   low: {
-    pixelRatio: 1,
+    pixelRatio: 1.5,
     ringCount: 2400,
     earth: { size: 512, octaves: 7, fineCoast: false },
     moon: { size: 512, craterLayers: 4 },

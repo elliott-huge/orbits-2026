@@ -13,10 +13,13 @@ const LEVELS: RenderLevel[] = [
   { scale: 1, samples: 0 },
   { scale: 0.85, samples: 0 },
   { scale: 0.72, samples: 0 },
+  { scale: 0.6, samples: 0 },
+  { scale: 0.5, samples: 0 },
 ];
 const SLOW_FRAME = 1 / 42;
-const WINDOW_SECONDS = 2;
-const WARM_UP_SECONDS = 3;
+const VERY_SLOW_FRAME = 1 / 27;
+const WINDOW_SECONDS = 1.5;
+const WARM_UP_SECONDS = 2;
 
 export function createRenderScale(apply: () => void) {
   let index = 0;
@@ -47,7 +50,8 @@ export function createRenderScale(apply: () => void) {
       frames++;
       if (elapsed < WINDOW_SECONDS) return;
       if (elapsed / frames > SLOW_FRAME && index < LEVELS.length - 1) {
-        index++;
+        const step = elapsed / frames > VERY_SLOW_FRAME ? 2 : 1;
+        index = Math.min(LEVELS.length - 1, index + step);
         apply();
         warmUp = 1;
       }

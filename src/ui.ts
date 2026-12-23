@@ -93,9 +93,8 @@ export function createUi(clock: SimClock, actions: UiActions, quality: Quality) 
   addEventListener('keydown', (e) => {
     if (e.ctrlKey || e.metaKey || e.altKey) return;
     if (e.code === 'Space') {
-      // A button reached with Tab keeps its normal Space behaviour. One that
-      // merely has focus because it was clicked does not swallow the shortcut.
-      if (document.activeElement?.matches('button:focus-visible')) return;
+      // A focused button keeps its normal Space behaviour.
+      if (document.activeElement instanceof HTMLButtonElement) return;
       e.preventDefault();
       if (!e.repeat) clock.paused = !clock.paused;
     } else if (e.code === 'ArrowUp') {
@@ -108,9 +107,10 @@ export function createUi(clock: SimClock, actions: UiActions, quality: Quality) 
       clock.reset();
     }
   });
-  // Stop the browser from "clicking" a mouse-focused button when Space is released.
-  addEventListener('keyup', (e) => {
-    if (e.code === 'Space' && !document.activeElement?.matches('button:focus-visible')) e.preventDefault();
+  // Mouse and touch clicks give up focus, so Space goes back to pause/play.
+  // Keyboard activation (detail 0) keeps it.
+  addEventListener('click', (e) => {
+    if (e.detail > 0 && e.target instanceof Element) e.target.closest('button')?.blur();
   });
 
   panel.hidden = false;

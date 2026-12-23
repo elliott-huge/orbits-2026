@@ -21,10 +21,10 @@
   --readout-text: #7ff6ff;          /* date and speed display lettering */
 
   /* Buttons */
-  --button-top: #4c92f2;            /* button gradient, top */
-  --button-bottom: #0f3796;         /* button gradient, bottom */
-  --button-gloss: #ffffff47;        /* glassy shine on the upper half */
-  --button-gloss-fade: #ffffff14;   /* lower edge of the shine */
+  --button-top: #2f74d8;            /* button gradient, top */
+  --button-bottom: #0d3088;         /* button gradient, bottom */
+  --button-gloss: #ffffff2b;        /* glassy shine on the upper half */
+  --button-gloss-fade: #ffffff0d;   /* lower edge of the shine */
   --button-border: #04123d;         /* dark line around each button */
   --button-bevel-light: #a9e4ff;    /* raised top-left edge */
   --button-bevel-dark: #06205e;     /* shaded bottom-right edge */
