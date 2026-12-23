@@ -1,12 +1,12 @@
 import * as THREE from 'three/webgpu';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
-import { MOON_RADIUS } from './ephemeris';
+import { MOON_RADIUS, equatorOrientation } from './ephemeris';
 
 export type Body = 'earth' | 'moon';
 
 const RADIUS: Record<Body, number> = { earth: 1, moon: MOON_RADIUS };
 /** Share of the half view that the body's radius fills when focused. */
-const FILL: Record<Body, number> = { earth: 0.6, moon: 0.62 };
+const FILL: Record<Body, number> = { earth: 0.54, moon: 0.62 };
 const TRANSITION_SECONDS = 1.6;
 const UP = new THREE.Vector3(0, 1, 0);
 
@@ -58,12 +58,15 @@ export class CameraRig {
 
   /** A viewpoint off to one side of the Sun, so the day/night line is in view. */
   private framingOffset(body: Body, sun: THREE.Vector3) {
-    const side = new THREE.Vector3().crossVectors(sun, UP).normalize();
-    const angle = body === 'earth' ? 1.25 : 0.75;
+    // For Earth, "up" is its axis, so the view looks down on the ring.
+    const up = body === 'earth' ? UP.clone().applyQuaternion(equatorOrientation) : UP;
+    const level = sun.clone().addScaledVector(up, -sun.dot(up)).normalize();
+    const side = new THREE.Vector3().crossVectors(level, up).normalize();
+    const angle = body === 'earth' ? 1.2 : 0.75;
     return new THREE.Vector3()
-      .addScaledVector(sun, Math.cos(angle))
+      .addScaledVector(level, Math.cos(angle))
       .addScaledVector(side, Math.sin(angle))
-      .addScaledVector(UP, 0.32)
+      .addScaledVector(up, body === 'earth' ? 0.42 : 0.2)
       .setLength(this.framingDistance(body));
   }
 
